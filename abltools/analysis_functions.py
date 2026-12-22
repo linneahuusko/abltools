@@ -254,3 +254,60 @@ def radial_average(S, kx, ky, bins=100, rfft=False):
             )  # Include kh factor
 
     return S_kh, bin_centers
+
+
+import numpy as np
+import xarray as xr
+
+
+def his_to_xr(file: str) -> xr.Dataset:
+    """
+    Load Nek5000 history point file into an xarray.Dataset
+    with dimensions (t, z).
+    """
+
+    # Read number of points
+    npoints = int(np.loadtxt(file, max_rows=1))
+
+    # Read coordinates of history points
+    loc = np.loadtxt(file, skiprows=1, max_rows=npoints)
+    z = loc[:, 1]  # assuming column 1 is the vertical coordinate
+
+    # Read full history data array (flattened by Nek5000)
+    his = np.loadtxt(file, skiprows=npoints + 1)
+
+    # Determine number of time steps
+    nt = his.shape[0] // npoints
+
+    # Extract time vector from first point
+    t = his[0::npoints, 0]
+
+    # Pre-allocate reshaped arrays
+    u = np.zeros((nt, npoints))
+    v = np.zeros((nt, npoints))
+    w = np.zeros((nt, npoints))
+    theta = np.zeros((nt, npoints))
+
+    # Fill arrays
+    for j in range(npoints):
+        rows = his[j::npoints]  # rows corresponding to point j
+        u[:, j] = rows[:, 1]
+        v[:, j] = rows[:, 2]
+        w[:, j] = rows[:, 3]
+        theta[:, j] = rows[:, 5]
+
+    # Build xarray dataset
+    ds = xr.Dataset(
+        {
+            "u": (("t", "z"), u),
+            "v": (("t", "z"), v),
+            "w": (("t", "z"), w),
+            "theta": (("t", "z"), theta),
+        },
+        coords={
+            "t": t,
+            "z": z,
+        },
+    )
+
+    return ds

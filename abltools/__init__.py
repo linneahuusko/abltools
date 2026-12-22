@@ -24,6 +24,7 @@ from .analysis_functions import (
     spectral_energy_density,
     spectral_energy_density_2d,
     radial_average,
+    his_to_xr,
 )
 
 from .read_reference_data import (
@@ -58,4 +59,5 @@ __all__ = [
     "profile_broken_axis",
     "connect_points_between_yaxes",
     "connect_points_between_timeseries",
+    "his_to_xr",
 ]
