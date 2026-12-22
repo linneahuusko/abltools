@@ -331,7 +331,9 @@ def plot_vertical_profiles(
         ax_TT.plot(TT_ref, z_ref / z_i_ref, color="black", label="ref")
 
     z_i_list = []
+    # colors = plt.cm.cool(np.linspace(0, 1, 16))
     for i, (f, label) in enumerate(zip(datasets, labels)):
+        # color = colors[i]
         y = f["y"][:]
 
         if normalize_BLH:
@@ -373,22 +375,24 @@ def plot_vertical_profiles(
         ax_ww.axvline(0, linewidth=0.5, color="black")
 
         # --- uw ---------------------------------------------------------------------------
-        ax_uw.plot(f["uv"][:] - f["nutotdudy"][:], y / z_i, color=color, label="total")
         ax_uw.plot(
-            f["uv"][:], y / z_i, linestyle="dashed", color=color, label="resolved"
+            f["uv"][:] - f["nutotdudy"][:], y / z_i, color=color
+        )  # , label="total")
+        ax_uw.plot(
+            f["uv"][:], y / z_i, linestyle="dashed", color=color  # , label="resolved"
         )
         ax_uw.plot(
             -f["nutotdudy"][:],
             y / z_i,
             linestyle="dotted",
             color=color,
-            label="subgrid",
+            # label="subgrid",
         )
         ax_uw.set_xlabel("uw")
         ax_uw.axvline(0, linewidth=0.5, color="black")
 
         # --- vw ---------------------------------------------------------------------------
-        ax_vw.plot(f["vw"][:] - f["nutotdwdy"][:], y / z_i)
+        ax_vw.plot(f["vw"][:] - f["nutotdwdy"][:], y / z_i, color=color)
         ax_vw.plot(
             f["vw"][:], y / z_i, linestyle="dashed", color=color, label="resolved"
         )
@@ -813,6 +817,8 @@ def plot_history_points(file: str, sharex=True, sharey="col"):
         axes[0].set_xlabel("Time [s]")
         axes[1].set_xlabel("Time [s]")
     else:
+        data = {}
+        data["time"] = his[0::npoints, 0]
         for j in range(npoints):
             for i, label in zip(range(1, 4), ["u", "v", "w"]):
                 axes[j, 0].plot(
@@ -821,6 +827,7 @@ def plot_history_points(file: str, sharex=True, sharey="col"):
                     color=f"C{i-1}",
                     label=label,
                 )
+                data[f"{label}, z = {loc[j, 1]} m"] = his[j::npoints, i]
             axes[j, 0].set_title(f"z = {loc[j, 1]} m", loc="left")
             axes[j, 0].set_ylabel("m/s")
             axes[j, 1].plot(
@@ -829,6 +836,7 @@ def plot_history_points(file: str, sharex=True, sharey="col"):
                 color=f"tab:purple",
                 label=r"$\theta$",
             )
+            data[f"theta, z = {loc[j, 1]} m"] = his[j::npoints, 5]
             axes[j, 1].set_ylabel("K")
         for ax in fig.axes:
             ax.legend(frameon=False)
@@ -836,7 +844,7 @@ def plot_history_points(file: str, sharex=True, sharey="col"):
         axes[-1, 1].set_xlabel("Time [s]")
 
     fig.subplots_adjust(wspace=0.2, hspace=0.1)
-    return fig, his
+    return fig, data
 
 
 def add_vline(ax, x: float, linestyle="dashed") -> None:
